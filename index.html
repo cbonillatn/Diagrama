@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marcadores · Control Interno</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1011;--pn:#17181a;--bd:#2c2e31;--tx:#e6e6e6;--mu:#8b8f94;--acc:#e8a317;--ok:#22c55e;--bad:#ef4444;--wk:#1d1f22}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.45 'JetBrains Mono',ui-monospace,Consolas,monospace}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--acc)}
+header h1{font-size:14px;color:var(--acc);margin:0 auto 0 0}
+nav button,.btn,form button{background:var(--pn);color:var(--tx);border:1px solid var(--bd);padding:6px 11px;font:inherit;cursor:pointer}
+nav button.on,form button,.btn.pri{background:var(--acc);color:#111;border-color:var(--acc)}
+main{padding:16px;max-width:1200px;margin:auto}
+h2{font-size:14px;color:var(--acc);margin:6px 0 12px}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:18px}
+label{display:flex;flex-direction:column;gap:3px;color:var(--mu);font-size:11px}
+input,select{background:var(--pn);color:var(--tx);border:1px solid var(--bd);padding:6px 8px;font:inherit;min-width:130px}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--bd);padding:4px 6px;text-align:left}
+th{color:var(--mu);font-weight:400}
+.del{background:none;border:0;color:var(--bad);cursor:pointer;font:inherit}
+.tools{display:flex;gap:8px;align-items:flex-end;margin-bottom:12px}
+#st{color:var(--mu);font-size:11px}
+/* Gantt */
+.sheet{background:var(--pn);padding:12px;border:1px solid var(--bd)}
+.sheet h3{margin:0 0 2px;font-size:15px}.sheet .sub{color:var(--mu);margin-bottom:8px;font-size:11px}
+.g{table-layout:fixed;font-size:10px}
+.g th,.g td{padding:2px 0;text-align:center;height:24px}
+.g .lb{width:128px;text-align:left;padding:2px 6px;font-weight:700}
+.g .tt{width:92px;font-size:9px;padding:2px 4px}
+.g td.we,.g th.we{background:var(--wk)}
+.g td.ok{background:rgba(34,197,94,.28);color:var(--ok)}
+.g td.bad{background:rgba(239,68,68,.35);color:#ff8a8a;font-weight:700}
+.g td.l1{background:rgba(232,163,23,.25)}.g td.l2{background:rgba(232,163,23,.5)}.g td.l3{background:rgba(232,163,23,.8);color:#111;font-weight:700}
+.g td.bar{text-align:left;padding-left:8px;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.sum div{border:1px solid var(--bd);padding:6px 8px;font-size:10px}
+.sum b{color:var(--acc);display:block;margin-bottom:3px;font-size:11px}
+.sum p{margin:0;display:flex;justify-content:space-between;gap:6px}
+.sum i{font-style:normal;color:var(--mu);margin-top:4px;display:block}
+@media(max-width:800px){.sum{grid-template-columns:1fr}.sheet{overflow-x:auto}.g{min-width:900px}}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ :root{--bg:#fff;--pn:#fff;--bd:#999;--tx:#000;--mu:#444;--wk:#ececec;--acc:#b8780a}
+ header,.tools,.noprint{display:none!important}
+ main{padding:0;max-width:none}.sheet{border:0;padding:0}
+ body{font-size:9px}.g td.ok{color:#116b32}.g td.bad{color:#900}.g td.l3{color:#000}
+}
+</style></head><body>
+<header><h1>MARCADORES · CONTROL INTERNO</h1><nav id="nav"></nav><span id="st"></span></header>
+<main id="app"></main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbyjhDPF9XNVpx0D9ZxCKt8VXVz4RKo3pIX7B0NVBizTJ5cQH9JGlhyCHNE1HNbIDwKY/exec';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N=v=>Number(v)||0, sum=(a,k)=>a.reduce((t,r)=>t+N(r[k]),0);
+const today=()=>new Date().toISOString().slice(0,10);
+let MES=today().slice(0,7), tab='gantt', D={Fiscalizacion:[],Regularizaciones:[],Inventario:[],Ingresos:[]};
+const OK=['OK','NO'];
+const S={
+ Fiscalizacion:{t:'Fiscalización diaria',f:[['fecha','Fecha','date'],['transf_revisadas','Transferencias revisadas','number'],['transf_novedad','Transferencias con novedades','number'],['items','Ítems revisados','number'],['items_novedad','Ítems con novedades','number']]},
+ Regularizaciones:{t:'Regularizaciones',f:[['fecha','Fecha','date'],['tipo_documento','Tipo de documento','text'],['motivo','Motivo','text'],['cantidad','Cantidad','number']]},
+ Inventario:{t:'% de inventario (mensual)',f:[['mes','Mes','month'],['porcentaje','% de inventario','number']]},
+ Ingresos:{t:'Revisión de ingresos',f:[['fecha','Fecha','date'],['documento','Documento / ingreso','text'],['contado','Bien contado','select',OK],['etiquetado','Bien etiquetado','select',OK],['ubicado','Bien ubicado','select',OK],['usuario','Usuario que se equivocó','text'],['nota','Nota','text']]}
+};
+const TABS=[['gantt','Diagrama'],['Fiscalizacion','Fiscalización'],['Regularizaciones','Regularizaciones'],['Inventario','% Inventario'],['Ingresos','Ingresos']];
+
+async function load(){
+ $('#st').textContent='Cargando…';
+ try{D=await (await fetch(API)).json();$('#st').textContent='Datos al día'}
+ catch(e){$('#st').textContent='Sin conexión: revisa la URL de Apps Script'}
+ render();
+}
+async function post(o){return (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)})).json()}
+
+function render(){
+ $('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('');
+ tab==='gantt'?gantt():form();
+}
+
+function form(){
+ const s=S[tab], rows=[...D[tab]].sort((a,b)=>String(b.fecha||b.mes).localeCompare(String(a.fecha||a.mes))).slice(0,100);
+ const dl=k=>[...new Set(D[tab].map(r=>r[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+ $('#app').innerHTML=`<h2>${s.t}</h2>
+ <form id="f">${s.f.map(([k,l,t,o])=>`<label>${l}`+(t==='select'
+   ?`<select name="${k}">${o.map(x=>`<option>${x}</option>`).join('')}</select>`
+   :`<input name="${k}" type="${t}" ${t==='number'?'step="any" min="0"':''} ${k==='nota'||k==='usuario'?'':'required'} list="${k}-dl" value="${t==='date'?today():t==='month'?today().slice(0,7):''}"><datalist id="${k}-dl">${dl(k)}</datalist>`)+`</label>`).join('')}
+ <button>Guardar</button></form>
+ <table><tr>${s.f.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr>
+ ${rows.map(r=>`<tr>${s.f.map(f=>`<td>${esc(r[f[0]])}</td>`).join('')}<td><button class="del" onclick="del('${r.id}')">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="9">Aún no hay registros.</td></tr>'}</table>`;
+ $('#f').onsubmit=async e=>{
+  e.preventDefault();
+  const row=Object.fromEntries(new FormData(e.target)), btn=e.target.querySelector('button');
+  btn.disabled=true;btn.textContent='Guardando…';
+  try{const r=await post({action:'add',sheet:tab,row});if(!r.ok)throw r.error;D[tab].push({id:r.id,...row})}
+  catch(err){alert('No se pudo guardar: '+err)}
+  form();
+ };
+}
+async function del(id){
+ if(!confirm('¿Eliminar este registro?'))return;
+ try{await post({action:'del',sheet:tab,id});D[tab]=D[tab].filter(r=>r.id!==id)}catch(e){alert('No se pudo eliminar')}
+ form();
+}
+
+function top(arr,k,n=4){
+ const o={};arr.forEach(r=>{const v=r[k]||'(sin dato)';o[v]=(o[v]||0)+(k==='cantidad'?0:1)});return o;
+}
+function counts(rows,key,w){
+ const o={};rows.forEach(r=>{const v=r[key]||'(sin dato)';o[v]=(o[v]||0)+(w?N(r[w]):1)});
+ return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,4);
+}
+const lines=l=>l.length?l.map(([k,v])=>`<p><span>${esc(k)}</span><span>${v}</span></p>`).join(''):'<i>Sin datos</i>';
+
+function gantt(){
+ const [y,mo]=MES.split('-').map(Number), n=new Date(y,mo,0).getDate();
+ const inM=d=>String(d||'').startsWith(MES), dd=d=>N(String(d).slice(8,10));
+ const F=D.Fiscalizacion.filter(r=>inM(r.fecha)), R=D.Regularizaciones.filter(r=>inM(r.fecha)), I=D.Ingresos.filter(r=>inM(r.fecha));
+ const grp=a=>{const o={};a.forEach(r=>(o[dd(r.fecha)]??=[]).push(r));return o};
+ const gf=grp(F), gr=grp(R), gi=grp(I);
+ const we=d=>[0,6].includes(new Date(y,mo-1,d).getDay())?' we':'';
+ const cell=(d,c,t)=>`<td class="${c}${we(d)}">${t}</td>`;
+ const err=r=>['contado','etiquetado','ubicado'].filter(k=>r[k]!=='OK').length>0;
+ let head='',fr='',rr='',ir='';
+ for(let d=1;d<=n;d++){
+  head+=`<th class="${we(d).trim()}">${d}<br>${'DLMMJVS'[new Date(y,mo-1,d).getDay()]}</th>`;
+  const a=gf[d];fr+=a?cell(d,sum(a,'transf_novedad')?'bad':'ok',sum(a,'transf_novedad')||'✓'):cell(d,'','');
+  const b=gr[d],c=b?sum(b,'cantidad'):0;rr+=c?cell(d,c>=10?'l3':c>=4?'l2':'l1',c):cell(d,'','');
+  const e=gi[d],x=e?e.filter(err).length:0;ir+=e?cell(d,x?'bad':'ok',x||'✓'):cell(d,'','');
+ }
+ const inv=[...D.Inventario].filter(r=>String(r.mes)<=MES).sort((a,b)=>String(b.mes).localeCompare(String(a.mes)))[0];
+ const p=inv?Math.min(100,N(inv.porcentaje)):0;
+ const invCell=inv?`<td colspan="${n}" class="bar" style="background:linear-gradient(90deg,rgba(232,163,23,.65) ${p}%,transparent ${p}%)">${N(inv.porcentaje)}% · medición de ${esc(inv.mes)}</td>`:`<td colspan="${n}" class="bar">Sin medición registrada</td>`;
+ const tF=sum(F,'transf_revisadas'),nF=sum(F,'transf_novedad'),iF=sum(F,'items'),niF=sum(F,'items_novedad');
+ const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
+ const errI=I.filter(err), wk=[1,2,3,4,5].map(w=>['Semana '+w,R.filter(r=>Math.ceil(dd(r.fecha)/7)===w).reduce((t,r)=>t+N(r.cantidad),0)]);
+ const mesTxt=new Date(y,mo-1,1).toLocaleDateString('es',{month:'long',year:'numeric'});
+ $('#app').innerHTML=`<div class="tools"><label>Mes<input type="month" id="mes" value="${MES}"></label>
+  <button class="btn" onclick="load()">Actualizar</button><button class="btn pri" onclick="window.print()">Imprimir A4</button></div>
+ <div class="sheet"><h3>Control Interno · Diagrama de marcadores — ${mesTxt}</h3>
+ <div class="sub">Fiscalización, regularizaciones, % de inventario y revisión de ingresos · ✓ sin novedades · rojo = con novedades</div>
+ <table class="g"><tr><th class="lb">Marcador</th>${head}<th class="tt">Mes</th></tr>
+  <tr><td class="lb">Fiscalización<br><small>transf. con novedad</small></td>${fr}<td class="tt">${tF} rev.<br>${pct(nF,tF)} nov.</td></tr>
+  <tr><td class="lb">Regularizaciones<br><small>cantidad por día</small></td>${rr}<td class="tt">${sum(R,'cantidad')} total</td></tr>
+  <tr><td class="lb">% Inventario<br><small>vigente hasta cambio</small></td>${invCell}<td class="tt">${inv?N(inv.porcentaje)+'%':'—'}</td></tr>
+  <tr><td class="lb">Revisión ingresos<br><small>ingresos con error</small></td>${ir}<td class="tt">${I.length} rev.<br>${errI.length} con error</td></tr></table>
+ <div class="sum">
+  <div><b>Fiscalización</b><p><span>Transferencias revisadas</span><span>${tF}</span></p><p><span>Con novedades</span><span>${nF}</span></p><p><span>% por transferencia</span><span>${pct(nF,tF)}</span></p><p><span>Ítems revisados / con novedad</span><span>${iF} / ${niF}</span></p><p><span>% por ítem</span><span>${pct(niF,iF)}</span></p></div>
+  <div><b>Regularizaciones</b>${lines(wk.filter(w=>w[1]))}<i>Por tipo de documento</i>${lines(counts(R,'tipo_documento','cantidad'))}<i>Motivos más frecuentes</i>${lines(counts(R,'motivo','cantidad'))}</div>
+  <div><b>Errores en ingresos</b><p><span>No contado bien</span><span>${I.filter(r=>r.contado!=='OK').length}</span></p><p><span>No etiquetado bien</span><span>${I.filter(r=>r.etiquetado!=='OK').length}</span></p><p><span>No ubicado bien</span><span>${I.filter(r=>r.ubicado!=='OK').length}</span></p><i>Por usuario</i>${lines(counts(errI,'usuario'))}</div>
+ </div></div>`;
+ $('#mes').onchange=e=>{MES=e.target.value||MES;gantt()};
+}
+load();
+</script></body></html>

@@ -104,9 +104,6 @@ async function del(id){
  form();
 }
 
-function top(arr,k,n=4){
- const o={};arr.forEach(r=>{const v=r[k]||'(sin dato)';o[v]=(o[v]||0)+(k==='cantidad'?0:1)});return o;
-}
 function counts(rows,key,w){
  const o={};rows.forEach(r=>{const v=r[key]||'(sin dato)';o[v]=(o[v]||0)+(w?N(r[w]):1)});
  return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,4);

@@ -51,8 +51,7 @@ th{color:var(--mu);font-weight:400}
 <header><h1>MARCADORES · CONTROL INTERNO</h1><nav id="nav"></nav><span id="st"></span></header>
 <main id="app"></main>
 <script>
-const API='https://script.google.com/macros/s/AKfycbzFn95nLa9mXGwMwrZmiFrNKMUWqHk1VAIx4m-zv5ksv3gDUryXPt0uOdgLpRi3RUcnog/exec
-';
+const API='https://script.google.com/macros/s/AKfycbzFn95nLa9mXGwMwrZmiFrNKMUWqHk1VAIx4m-zv5ksv3gDUryXPt0uOdgLpRi3RUcnog/exec';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const N=v=>Number(v)||0, sum=(a,k)=>a.reduce((t,r)=>t+N(r[k]),0);

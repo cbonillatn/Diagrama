@@ -60,8 +60,9 @@ th{color:var(--mu);font-weight:400}
 <script>
 const API='https://script.google.com/macros/s/AKfycbwBLa9urUK6PzZQyjzv9OxfQPiLSVQPt3i9ECWvyyQFg6mfsEGqYgHwnFnc5ubBGE9R/exec';
 const $=s=>document.querySelector(s);
+const nm=v=>{const t=String(v==null?'':v).trim();let m=t.match(/^(\d{4})-(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0');m=t.match(/^(\d{1,2})[\/-](\d{4})/);if(m)return m[2]+'-'+m[1].padStart(2,'0');const d=new Date(t);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const N=v=>Number(v)||0, sum=(a,k)=>a.reduce((t,r)=>t+N(r[k]),0);
+const N=v=>Number(String(v).replace(',','.'))||0, sum=(a,k)=>a.reduce((t,r)=>t+N(r[k]),0);
 const iso=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 const today=()=>iso(new Date());
 const pd=s=>{const a=String(s).slice(0,10).split('-').map(Number);return new Date(a[0],(a[1]||1)-1,a[2]||1)};
@@ -157,10 +158,10 @@ function gantt(){
   const f=gF[i];if(f.length){const nv=sum(f,'transf_novedad');rf+=cc(i,nv?'bad':'ok',nv||'✓')}else rf+=cc(i,'','');
   const e=gI[i];if(e.length){const x=e.filter(err).length;ri+=cc(i,x?'bad':'ok',x||'✓')}else ri+=cc(i,'','');
  }
- const invAgg=m=>{const bod={};D.Inventario.filter(r=>String(r.mes)===m).forEach(r=>{const nm=String(r.bodega||'(sin nombre)').trim();bod[nm.toUpperCase()]={n:nm,v:N(r.porcentaje),c:N(r.items_contados),d:N(r.items_diferencia)}});
+ const invAgg=m=>{const bod={};D.Inventario.filter(r=>nm(r.mes)===m).forEach(r=>{const nm=String(r.bodega||'(sin nombre)').trim();bod[nm.toUpperCase()]={n:nm,v:N(r.porcentaje),c:N(r.items_contados),d:N(r.items_diferencia)}});
   const bl=Object.values(bod);if(!bl.length)return null;const tc=bl.reduce((t,b)=>t+b.c,0),td=bl.reduce((t,b)=>t+b.d,0);
   return{m,bl,avg:bl.reduce((t,b)=>t+b.v,0)/bl.length,tc,td,prec:tc?(tc-td)/tc*100:null}};
- const invM=[...new Set(D.Inventario.map(r=>String(r.mes)))].sort();
+ const invM=[...new Set(D.Inventario.map(r=>nm(r.mes)).filter(Boolean))].sort();
  const invCells=kind=>G.map(g=>{
   let r=invAgg(g.m),carry=false;
   if(!r&&g.m<=cm){const prev=invM.filter(m=>m<g.m).pop();if(prev){r=invAgg(prev);carry=true}}
@@ -182,12 +183,15 @@ function gantt(){
   return `<div class="mrow"><span class="ml">${k<cm?'Mes cerrado':'Próximo mes'}</span><span class="mn"><b>${MN(k)}</b> · ${a.length} meta${a.length>1?'s':''}</span>${mBar(av,av.toFixed(0)+'%')}</div>`}).join('')
   +(!byM[cm]&&cur>=0?`<div class="mrow"><span class="mn" style="color:var(--mu)">Sin metas semanales registradas en ${MN(cm)}</span></div>`:'');
  const metasHtml=metasBlock||'<div class="mrow"><span class="mn" style="color:var(--mu)">Aún no hay metas semanales registradas</span></div>';
+ const anyShown=G.some(g=>invAgg(g.m)||(g.m<=cm&&invM.some(m=>m<g.m)));
+ const invWarn=D.Inventario.length&&!anyShown?`<div class="mrow noprint" style="color:var(--bad)">⚠ Hay ${D.Inventario.length} registro(s) de inventario pero ninguno cae dentro de las fechas de la meta (meses con datos: ${invM.join(', ')||'ninguno reconocido'}).</div>`:'';
  const ttI=L&&L.prec!=null?L.prec.toFixed(1)+'%':'—';
  $('#app').innerHTML=`<div class="tools"><button class="btn" onclick="load()">Actualizar</button><button class="btn pri" onclick="window.print()">Imprimir A4</button></div>
  <div class="sheet"><h3>Control Interno · Meta a 6 meses y marcadores</h3>
  <div class="sub">Cada columna es una semana · ✓ sin novedades · rojo = con novedades · recuadro naranja = semana actual${mgs?'':' · ⚠ registra la meta general en "Meta 6 meses"'}</div>
  <div class="mh" style="background:linear-gradient(90deg,rgba(232,163,23,.5) ${tp}%,rgba(232,163,23,.12) ${tp}%)">META A 6 MESES · ${mgs?esc(mgs.nombre):'sin meta registrada'}${mgs?' · '+esc(mgs.inicio)+' → '+esc(mgs.fin):''}<br><small>Tiempo transcurrido ${tp.toFixed(0)}% · Avance promedio de metas semanales ${avAll!=null?avAll.toFixed(0)+'%':'—'}</small></div>
  <div class="metas">${metasHtml}</div>
+ ${invWarn}
  <table class="g"><colgroup><col style="width:118px">${'<col>'.repeat(nW)}<col style="width:84px"></colgroup>
   <tr><th class="lb" rowspan="2"></th>${head1}<th class="tt" rowspan="2">Total</th></tr>
   <tr>${head2}</tr>

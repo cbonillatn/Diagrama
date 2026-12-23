@@ -26,13 +26,18 @@ th{color:var(--mu);font-weight:400}
 .sheet h3{margin:0 0 2px;font-size:15px}.sheet .sub{color:var(--mu);margin-bottom:8px;font-size:11px}
 .g{table-layout:fixed;font-size:10px}
 .g th,.g td{padding:2px 0;text-align:center;height:24px}
-.g .lb{width:128px;text-align:left;padding:2px 6px;font-weight:700}
-.g .tt{width:92px;font-size:9px;padding:2px 4px}
-.g td.we,.g th.we{background:var(--wk)}
+.g .lb{text-align:left;padding:2px 6px;font-weight:700}
+.g .tt{font-size:9px;padding:2px 4px}
+.g th{font-size:8px;line-height:1.2}
+.g td.cur,.g th.cur{outline:2px solid var(--acc);outline-offset:-2px}
+.g .mh{text-align:left;padding:6px 8px;font-size:12px;font-weight:700;height:auto}
+.g .sec{text-align:left;padding:3px 8px;font-size:9px;color:var(--mu);background:var(--wk);height:auto;letter-spacing:.1em}
+.g tr.mt td{height:36px;font-size:10px}.g tr.mt small{font-size:8px;color:var(--mu)}
+.g td.bar{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.carry{opacity:.55}
 .g td.ok{background:rgba(34,197,94,.28);color:var(--ok)}
 .g td.bad{background:rgba(239,68,68,.35);color:#ff8a8a;font-weight:700}
 .g td.l1{background:rgba(232,163,23,.25)}.g td.l2{background:rgba(232,163,23,.5)}.g td.l3{background:rgba(232,163,23,.8);color:#111;font-weight:700}
-.g td.bar{text-align:left;padding-left:8px;font-weight:700}
+.g td.bar{text-align:left;padding-left:6px;font-weight:700;font-size:9px}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
 .sum div{border:1px solid var(--bd);padding:6px 8px;font-size:10px}
 .sum b{color:var(--acc);display:block;margin-bottom:3px;font-size:11px}
@@ -51,7 +56,7 @@ th{color:var(--mu);font-weight:400}
 <header><h1>MARCADORES · CONTROL INTERNO</h1><nav id="nav"></nav><span id="st"></span></header>
 <main id="app"></main>
 <script>
-const API='https://script.google.com/macros/s/AKfycbygWYH2jM18wWkihAgotNskFkkUYeVF5ltZejI-9sqNkvzm0vH1BPO1ZM9sRwxdiIuXAg/exec';
+const API='https://script.google.com/macros/s/AKfycbwBLa9urUK6PzZQyjzv9OxfQPiLSVQPt3i9ECWvyyQFg6mfsEGqYgHwnFnc5ubBGE9R/exec';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const N=v=>Number(v)||0, sum=(a,k)=>a.reduce((t,r)=>t+N(r[k]),0);
@@ -60,18 +65,17 @@ const today=()=>iso(new Date());
 const pd=s=>{const a=String(s).slice(0,10).split('-').map(Number);return new Date(a[0],(a[1]||1)-1,a[2]||1)};
 const monday=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
 const dv=(k,t,v)=>k==='semana'?monday():k==='fin'?iso(new Date(new Date().getFullYear(),new Date().getMonth()+6,new Date().getDate())):t==='date'?today():t==='month'?today().slice(0,7):(v||'');
-const EMPTY=()=>({Fiscalizacion:[],Regularizaciones:[],Inventario:[],Ingresos:[],MetaGlobal:[],MetasSemanales:[]});
+const EMPTY=()=>({Fiscalizacion:[],Inventario:[],Ingresos:[],MetaGlobal:[],MetasSemanales:[]});
 let MES=today().slice(0,7), tab='gantt', D=EMPTY();
 const OK=['OK','NO'];
 const S={
  Fiscalizacion:{t:'Fiscalización diaria',f:[['fecha','Fecha','date'],['transf_revisadas','Transferencias revisadas','number'],['transf_novedad','Transferencias con novedades','number'],['items','Ítems revisados','number'],['items_novedad','Ítems con novedades','number']]},
- Regularizaciones:{t:'Regularizaciones',f:[['fecha','Fecha','date'],['tipo_documento','Tipo de documento','text'],['motivo','Motivo','text'],['cantidad','Cantidad','number']]},
  Inventario:{t:'% de inventario (mensual)',f:[['mes','Mes','month'],['bodega','Bodega','text'],['porcentaje','% de conteo de la bodega','number'],['items_contados','Ítems contados','number'],['items_diferencia','Ítems con diferencia','number']]},
  MetaGlobal:{t:'Meta general (6 meses)',f:[['nombre','Meta general','text',null,'Series de bodegas BAM y BQEF: artículos de menor movimiento'],['inicio','Fecha de inicio','date'],['fin','Fecha de fin','date']]},
- MetasSemanales:{t:'Metas semanales',f:[['semana','Semana que inicia (lunes)','date'],['meta','Nombre de la meta','text'],['avance','% de avance','number']]},
+ MetasSemanales:{t:'Metas semanales',f:[['semana','Semana (cualquier fecha de esa semana)','date'],['meta','Nombre de la meta','text'],['avance','% de avance','number',null,'0']]},
  Ingresos:{t:'Revisión de ingresos',f:[['fecha','Fecha','date'],['documento','Documento / ingreso','text'],['contado','Bien contado','select',OK],['etiquetado','Bien etiquetado','select',OK],['ubicado','Bien ubicado','select',OK],['usuario','Usuario que se equivocó','text'],['nota','Nota','text']]}
 };
-const TABS=[['gantt','Diagrama'],['Fiscalizacion','Fiscalización'],['Regularizaciones','Regularizaciones'],['Inventario','% Inventario'],['MetaGlobal','Meta 6 meses'],['MetasSemanales','Metas semanales'],['Ingresos','Ingresos']];
+const TABS=[['gantt','Diagrama'],['Fiscalizacion','Fiscalización'],['Inventario','% Inventario'],['MetaGlobal','Meta 6 meses'],['MetasSemanales','Metas semanales'],['Ingresos','Ingresos']];
 
 async function load(){
  $('#st').textContent='Cargando…';
@@ -95,7 +99,7 @@ function form(){
    :`<input name="${k}" type="${t}" ${t==='number'?'step="any" min="0"':''} ${k==='nota'||k==='usuario'?'':'required'} list="${k}-dl" value="${esc(dv(k,t,v))}"><datalist id="${k}-dl">${dl(k)}</datalist>`)+`</label>`).join('')}
  <button>Guardar</button></form>
  <table><tr>${s.f.map(f=>`<th>${f[1]}</th>`).join('')}<th></th></tr>
- ${rows.map(r=>`<tr>${s.f.map(f=>`<td>${esc(r[f[0]])}</td>`).join('')}<td><button class="del" onclick="del('${r.id}')">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="9">Aún no hay registros.</td></tr>'}</table>`;
+ ${rows.map(r=>`<tr>${s.f.map(f=>`<td>${esc(r[f[0]])}</td>`).join('')}<td>${tab==='MetasSemanales'?`<button class="btn" onclick="upd('${r.id}')">Actualizar %</button> `:''}<button class="del" onclick="del('${r.id}')">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="9">Aún no hay registros.</td></tr>'}</table>`;
  $('#f').onsubmit=async e=>{
   e.preventDefault();
   const row=Object.fromEntries(new FormData(e.target)), btn=e.target.querySelector('button');
@@ -104,6 +108,14 @@ function form(){
   catch(err){alert('No se pudo guardar: '+err)}
   form();
  };
+}
+async function upd(id){
+ const r=D[tab].find(x=>x.id===id), v=prompt('Nuevo % de avance',r.avance);
+ if(v===null)return;
+ const n=Number(String(v).replace(',','.'));
+ if(isNaN(n)){alert('Ingresa un número');return}
+ try{const x=await post({action:'upd',sheet:tab,id,row:{avance:n}});if(!x.ok)throw x.error;r.avance=String(n)}catch(e){alert('No se pudo actualizar: '+e)}
+ form();
 }
 async function del(id){
  if(!confirm('¿Eliminar este registro?'))return;
@@ -118,66 +130,70 @@ function counts(rows,key,w,max=4){
 const lines=l=>l.length?l.map(([k,v])=>`<p><span>${esc(k)}</span><span>${v}</span></p>`).join(''):'<i>Sin datos</i>';
 
 function gantt(){
- const [y,mo]=MES.split('-').map(Number), n=new Date(y,mo,0).getDate();
- const inM=d=>String(d||'').startsWith(MES), dd=d=>N(String(d).slice(8,10));
- const F=D.Fiscalizacion.filter(r=>inM(r.fecha)), R=D.Regularizaciones.filter(r=>inM(r.fecha)), I=D.Ingresos.filter(r=>inM(r.fecha));
- const grp=a=>{const o={};a.forEach(r=>(o[dd(r.fecha)]=o[dd(r.fecha)]||[]).push(r));return o};
- const gf=grp(F), gr=grp(R), gi=grp(I);
- const we=d=>[0,6].includes(new Date(y,mo-1,d).getDay())?' we':'';
- const cell=(d,c,t)=>`<td class="${c}${we(d)}">${t}</td>`;
- const err=r=>['contado','etiquetado','ubicado'].filter(k=>r[k]!=='OK').length>0;
- let head='',fr='',rr='',ir='';
- for(let d=1;d<=n;d++){
-  head+=`<th class="${we(d).trim()}">${d}<br>${'DLMMJVS'[new Date(y,mo-1,d).getDay()]}</th>`;
-  const a=gf[d];fr+=a?cell(d,sum(a,'transf_novedad')?'bad':'ok',sum(a,'transf_novedad')||'✓'):cell(d,'','');
-  const b=gr[d],c=b?sum(b,'cantidad'):0;rr+=c?cell(d,c>=10?'l3':c>=4?'l2':'l1',c):cell(d,'','');
-  const e=gi[d],x=e?e.filter(err).length:0;ir+=e?cell(d,x?'bad':'ok',x||'✓'):cell(d,'','');
- }
- const meses=[...new Set(D.Inventario.map(r=>String(r.mes)).filter(m=>m<=MES))].sort(), mInv=meses[meses.length-1];
- const bod={};D.Inventario.filter(r=>String(r.mes)===mInv).forEach(r=>{const nm=String(r.bodega||'(sin nombre)').trim();bod[nm.toUpperCase()]={n:nm,v:N(r.porcentaje),c:N(r.items_contados),d:N(r.items_diferencia)}});
- const bl=Object.values(bod), avg=bl.length?bl.reduce((t,b)=>t+b.v,0)/bl.length:0, p=Math.min(100,avg);
- const tc=bl.reduce((t,b)=>t+b.c,0), td=bl.reduce((t,b)=>t+b.d,0), prec=tc?(tc-td)/tc*100:null, pp=prec==null?0:Math.max(0,Math.min(100,prec));
- const invCell=bl.length?`<td colspan="${n}" class="bar" style="background:linear-gradient(90deg,rgba(232,163,23,.65) ${p}%,transparent ${p}%)">Promedio de conteo ${avg.toFixed(1)}% · ${bl.length} bodega${bl.length>1?'s':''} contadas · medición de ${esc(mInv)}</td>`:`<td colspan="${n}" class="bar">Sin medición registrada</td>`;
- const precCell=prec!=null?`<td colspan="${n}" class="bar" style="background:linear-gradient(90deg,rgba(34,197,94,.55) ${pp}%,transparent ${pp}%)">Precisión ${prec.toFixed(1)}% · margen de diferencia ${(td/tc*100).toFixed(1)}% · ${td} con diferencia de ${tc} ítems contados</td>`:`<td colspan="${n}" class="bar">Sin datos de ítems contados</td>`;
- const tF=sum(F,'transf_revisadas'),nF=sum(F,'transf_novedad'),iF=sum(F,'items'),niF=sum(F,'items_novedad');
+ const z=n=>String(n).padStart(2,'0');
+ const mgs=[...D.MetaGlobal].sort((a,b)=>String(b.inicio).localeCompare(String(a.inicio)))[0];
+ const ini0=mgs&&mgs.inicio?pd(mgs.inicio):pd(today());
+ const fin0=mgs&&mgs.fin?pd(mgs.fin):new Date(ini0.getFullYear(),ini0.getMonth()+6,ini0.getDate());
+ const st=new Date(ini0.getFullYear(),ini0.getMonth(),ini0.getDate()-((ini0.getDay()+6)%7));
+ const W=[];for(let d=new Date(st);d<=fin0;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7))W.push(d);
+ const nW=W.length, dn=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+ const wi=s=>{if(!s)return -1;const i=Math.floor((dn(pd(s))-dn(st))/7);return i>=0&&i<nW?i:-1};
+ const cur=wi(today()), mk=d=>d.getFullYear()+'-'+z(d.getMonth()+1), cm=mk(new Date());
+ const cc=(i,c,t,x)=>`<td class="${c||''}${i===cur?' cur':''}"${x||''}>${t}</td>`;
+ const G=[];W.forEach((d,i)=>{const m=mk(d),g=G[G.length-1];if(g&&g.m===m)g.n++;else G.push({m,n:1,i})});
  const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
- const totR=sum(R,'cantidad'), tr=counts(R,'tipo_documento','cantidad',5);
- const topTxt=tr.length?tr.map(([k,v],i)=>`${i+1}. ${esc(k)} (${v} · ${pct(v,totR)})`).join(' &nbsp;|&nbsp; '):'Sin regularizaciones en el mes';
- const mg=[...D.MetaGlobal].sort((a,b)=>String(b.inicio).localeCompare(String(a.inicio)))[0], MS=D.MetasSemanales.filter(r=>r.semana);
+ const grp=(arr,key)=>{const o=Array.from({length:nW},()=>[]);arr.forEach(r=>{const i=wi(r[key]);if(i>=0)o[i].push(r)});return o};
+ const err=r=>['contado','etiquetado','ubicado'].some(k=>r[k]!=='OK');
+ const F=D.Fiscalizacion.filter(r=>wi(r.fecha)>=0), I=D.Ingresos.filter(r=>wi(r.fecha)>=0), MS=D.MetasSemanales.filter(r=>wi(r.semana)>=0);
+ const gF=grp(F,'fecha'), gI=grp(I,'fecha'), gM=grp(MS,'semana');
+ const tp=Math.max(0,Math.min(100,(new Date()-ini0)/(fin0-ini0)*100));
  const avAll=MS.length?MS.reduce((t,r)=>t+N(r.avance),0)/MS.length:null;
- let mTxt='Sin meta general registrada (ingrésala en "Meta 6 meses")';
- if(mg&&mg.inicio&&mg.fin){const a0=pd(mg.inicio),b0=pd(mg.fin),tp=Math.max(0,Math.min(100,(new Date()-a0)/(b0-a0)*100));mTxt=`${esc(mg.nombre)} · ${esc(mg.inicio)} → ${esc(mg.fin)} · tiempo transcurrido ${tp.toFixed(0)}%`}
- const fD=new Date(y,mo-1,1), lD=new Date(y,mo-1,n), plus6=s0=>new Date(s0.getFullYear(),s0.getMonth(),s0.getDate()+6);
- let metaRows=`<tr><td class="lb" colspan="${n+2}" style="background:rgba(232,163,23,.18)">META A 6 MESES: ${mTxt}${avAll!=null?' · avance promedio de metas semanales '+avAll.toFixed(0)+'%':''}</td></tr>`;
- const mm=MS.filter(r=>{const s0=pd(r.semana);return plus6(s0)>=fD&&s0<=lD}).sort((a,b)=>String(a.semana).localeCompare(String(b.semana)));
- mm.forEach(r=>{
-  const s0=pd(r.semana),e0=plus6(s0),a=s0<fD?1:s0.getDate(),b=e0>lD?n:e0.getDate(),av=Math.max(0,Math.min(100,N(r.avance)));
-  let c='';for(let d=1;d<a;d++)c+=cell(d,'','');
-  c+=`<td colspan="${b-a+1}" class="bar" style="background:linear-gradient(90deg,rgba(34,197,94,.55) ${av}%,rgba(232,163,23,.12) ${av}%)">${av}%</td>`;
-  for(let d=b+1;d<=n;d++)c+=cell(d,'','');
-  metaRows+=`<tr><td class="lb" style="font-weight:400"><small>${esc(r.meta)}</small></td>${c}<td class="tt">Sem. ${esc(String(r.semana).slice(8,10))}/${esc(String(r.semana).slice(5,7))}</td></tr>`;
- });
- if(!mm.length)metaRows+=`<tr><td class="lb" colspan="${n+2}" style="font-weight:400"><small>Sin metas semanales registradas en este mes</small></td></tr>`;
- const errI=I.filter(err), wk=[1,2,3,4,5].map(w=>['Semana '+w,R.filter(r=>Math.ceil(dd(r.fecha)/7)===w).reduce((t,r)=>t+N(r.cantidad),0)]);
- const mesTxt=new Date(y,mo-1,1).toLocaleDateString('es',{month:'long',year:'numeric'});
- $('#app').innerHTML=`<div class="tools"><label>Mes<input type="month" id="mes" value="${MES}"></label>
-  <button class="btn" onclick="load()">Actualizar</button><button class="btn pri" onclick="window.print()">Imprimir A4</button></div>
- <div class="sheet"><h3>Control Interno · Diagrama de marcadores — ${mesTxt}</h3>
- <div class="sub">Fiscalización, regularizaciones, % de inventario y revisión de ingresos · ✓ sin novedades · rojo = con novedades</div>
- <table class="g"><tr><th class="lb">Marcador</th>${head}<th class="tt">Mes</th></tr>
-  <tr><td class="lb">Fiscalización<br><small>transf. con novedad</small></td>${fr}<td class="tt">${tF} rev.<br>${pct(nF,tF)} nov.</td></tr>
-  <tr><td class="lb">Regularizaciones<br><small>cantidad por día</small></td>${rr}<td class="tt">${sum(R,'cantidad')} total</td></tr>
-  <tr><td class="lb"><small>Tipos más usados</small></td><td colspan="${n}" class="bar" style="font-weight:400;font-size:9px">${topTxt}</td><td class="tt"></td></tr>
-  <tr><td class="lb">% Inventario<br><small>promedio de bodegas</small></td>${invCell}<td class="tt">${bl.length?avg.toFixed(1)+'%':'—'}</td></tr>
-  <tr><td class="lb">% Precisión<br><small>ítems sin diferencia</small></td>${precCell}<td class="tt">${prec!=null?prec.toFixed(1)+'%':'—'}</td></tr>
-  <tr><td class="lb">Revisión ingresos<br><small>ingresos con error</small></td>${ir}<td class="tt">${I.length} rev.<br>${errI.length} con error</td></tr>${metaRows}</table>
+ const head1=G.map(g=>{const a=g.m.split('-').map(Number);return `<th colspan="${g.n}">${new Date(a[0],a[1]-1,1).toLocaleDateString('es',{month:'short',year:'2-digit'})}</th>`}).join('');
+ const head2=W.map((d,i)=>`<th class="${i===cur?'cur':''}">S${i+1}<br>${z(d.getDate())}/${z(d.getMonth()+1)}</th>`).join('');
+ let rm='',rf='',ri='';
+ for(let i=0;i<nW;i++){
+  const a=gM[i];
+  if(a.length){const av=a.reduce((t,r)=>t+N(r.avance),0)/a.length,p=Math.max(0,Math.min(100,av));rm+=cc(i,'mt',`${Math.round(av)}%<br><small>${a.length} meta${a.length>1?'s':''}</small>`,` style="background:linear-gradient(to top,rgba(34,197,94,.6) ${p}%,rgba(232,163,23,.12) ${p}%)"`)}else rm+=cc(i,'mt','');
+  const f=gF[i];if(f.length){const nv=sum(f,'transf_novedad');rf+=cc(i,nv?'bad':'ok',nv||'✓')}else rf+=cc(i,'','');
+  const e=gI[i];if(e.length){const x=e.filter(err).length;ri+=cc(i,x?'bad':'ok',x||'✓')}else ri+=cc(i,'','');
+ }
+ const invAgg=m=>{const bod={};D.Inventario.filter(r=>String(r.mes)===m).forEach(r=>{const nm=String(r.bodega||'(sin nombre)').trim();bod[nm.toUpperCase()]={n:nm,v:N(r.porcentaje),c:N(r.items_contados),d:N(r.items_diferencia)}});
+  const bl=Object.values(bod);if(!bl.length)return null;const tc=bl.reduce((t,b)=>t+b.c,0),td=bl.reduce((t,b)=>t+b.d,0);
+  return{m,bl,avg:bl.reduce((t,b)=>t+b.v,0)/bl.length,tc,td,prec:tc?(tc-td)/tc*100:null}};
+ const invM=[...new Set(D.Inventario.map(r=>String(r.mes)))].sort();
+ const invCells=kind=>G.map(g=>{
+  let r=invAgg(g.m),carry=false;
+  if(!r&&g.m<=cm){const prev=invM.filter(m=>m<g.m).pop();if(prev){r=invAgg(prev);carry=true}}
+  const val=r?(kind==='c'?r.avg:r.prec):null;
+  if(val==null)return `<td colspan="${g.n}"></td>`;
+  const p=Math.max(0,Math.min(100,val)),col=kind==='c'?'232,163,23,.65':'34,197,94,.55';
+  const txt=g.n>=3?(kind==='c'?`Conteo ${val.toFixed(1)}% · ${r.bl.length} bodega${r.bl.length>1?'s':''}`:`Precisión ${val.toFixed(1)}% · margen ${(100-val).toFixed(1)}%`)+(carry?' (vigente)':''):val.toFixed(0)+'%';
+  return `<td colspan="${g.n}" class="bar${carry?' carry':''}" style="background:linear-gradient(90deg,rgba(${col}) ${p}%,transparent ${p}%)">${txt}</td>`}).join('');
+ const lastM=invM.filter(m=>m<=cm).pop()||invM[invM.length-1], L=lastM?invAgg(lastM):null;
+ const tF=sum(F,'transf_revisadas'),nF=sum(F,'transf_novedad'),iF=sum(F,'items'),niF=sum(F,'items_novedad');
+ const errI=I.filter(err), nc=n=>n+' ';
+ const recent=[...MS].sort((a,b)=>String(b.semana).localeCompare(String(a.semana))).slice(0,12);
+ const metasBox=recent.length?recent.map(r=>{const k=wi(r.semana),d=W[k];return `<p><span>S${k+1} · ${z(d.getDate())}/${z(d.getMonth()+1)}: ${esc(r.meta)}</span><span>${N(r.avance)}%</span></p>`}).join(''):'<i>Sin metas semanales</i>';
+ const ttI=L&&L.prec!=null?L.prec.toFixed(1)+'%':'—';
+ $('#app').innerHTML=`<div class="tools"><button class="btn" onclick="load()">Actualizar</button><button class="btn pri" onclick="window.print()">Imprimir A4</button></div>
+ <div class="sheet"><h3>Control Interno · Meta a 6 meses y marcadores</h3>
+ <div class="sub">Cada columna es una semana · ✓ sin novedades · rojo = con novedades · recuadro naranja = semana actual${mgs?'':' · ⚠ registra la meta general en "Meta 6 meses"'}</div>
+ <table class="g"><colgroup><col style="width:118px">${'<col>'.repeat(nW)}<col style="width:84px"></colgroup>
+  <tr><td class="mh" colspan="${nW+2}" style="background:linear-gradient(90deg,rgba(232,163,23,.5) ${tp}%,rgba(232,163,23,.12) ${tp}%)">META A 6 MESES · ${mgs?esc(mgs.nombre):'sin meta registrada'}${mgs?' · '+esc(mgs.inicio)+' → '+esc(mgs.fin):''}<br><small>Tiempo transcurrido ${tp.toFixed(0)}% · Avance promedio de metas semanales ${avAll!=null?avAll.toFixed(0)+'%':'—'}</small></td></tr>
+  <tr><th class="lb" rowspan="2"></th>${head1}<th class="tt" rowspan="2">Total</th></tr>
+  <tr>${head2}</tr>
+  <tr class="mt"><td class="lb">Meta semanal<br><small>avance promedio</small></td>${rm}<td class="tt">${MS.length} metas<br>${avAll!=null?avAll.toFixed(0)+'%':'—'}</td></tr>
+  <tr><td class="sec" colspan="${nW+2}">MARCADORES DE CONTROL</td></tr>
+  <tr><td class="lb">Fiscalización<br><small>transf. con novedad</small></td>${rf}<td class="tt">${tF} rev.<br>${pct(nF,tF)} nov.</td></tr>
+  <tr><td class="lb">% Inventario<br><small>promedio de conteo</small></td>${invCells('c')}<td class="tt">${L?L.avg.toFixed(1)+'%':'—'}</td></tr>
+  <tr><td class="lb">% Precisión<br><small>ítems sin diferencia</small></td>${invCells('p')}<td class="tt">${ttI}</td></tr>
+  <tr><td class="lb">Revisión ingresos<br><small>ingresos con error</small></td>${ri}<td class="tt">${I.length} rev.<br>${errI.length} con error</td></tr></table>
  <div class="sum">
-  <div><b>Fiscalización</b><p><span>Transferencias revisadas</span><span>${tF}</span></p><p><span>Con novedades</span><span>${nF}</span></p><p><span>% por transferencia</span><span>${pct(nF,tF)}</span></p><p><span>Ítems revisados / con novedad</span><span>${iF} / ${niF}</span></p><p><span>% por ítem</span><span>${pct(niF,iF)}</span></p></div>
-  <div><b>Regularizaciones</b>${lines(wk.filter(w=>w[1]))}<i>Por tipo de documento</i>${lines(counts(R,'tipo_documento','cantidad'))}<i>Motivos más frecuentes</i>${lines(counts(R,'motivo','cantidad'))}</div>
-  <div><b>% Inventario por bodega</b>${lines(bl.map(b=>[b.n,b.v+'% conteo · '+(b.c?((b.c-b.d)/b.c*100).toFixed(1)+'% prec.':'s/d')]))}<p><span><strong>Promedio conteo</strong></span><span><strong>${bl.length?avg.toFixed(1)+'%':'—'}</strong></span></p><p><span>Ítems contados / con dif.</span><span>${tc} / ${td}</span></p><p><span><strong>Precisión</strong></span><span><strong>${prec!=null?prec.toFixed(1)+'%':'—'}</strong></span></p></div>
+  <div><b>Últimas metas semanales</b>${metasBox}</div>
+  <div><b>Fiscalización (6 meses)</b><p><span>Transferencias revisadas</span><span>${tF}</span></p><p><span>Con novedades</span><span>${nF}</span></p><p><span>% por transferencia</span><span>${pct(nF,tF)}</span></p><p><span>Ítems revisados / con novedad</span><span>${iF} / ${niF}</span></p><p><span>% por ítem</span><span>${pct(niF,iF)}</span></p></div>
+  <div><b>% Inventario por bodega</b>${L?lines(L.bl.map(b=>[b.n,b.v+'% conteo · '+(b.c?((b.c-b.d)/b.c*100).toFixed(1)+'% prec.':'s/d')]))+`<p><span><strong>Promedio conteo</strong></span><span><strong>${L.avg.toFixed(1)}%</strong></span></p><p><span>Ítems contados / con dif.</span><span>${L.tc} / ${L.td}</span></p><p><span><strong>Precisión</strong></span><span><strong>${ttI}</strong></span></p><i>Medición de ${esc(L.m)}</i>`:'<i>Sin mediciones</i>'}</div>
   <div><b>Errores en ingresos</b><p><span>No contado bien</span><span>${I.filter(r=>r.contado!=='OK').length}</span></p><p><span>No etiquetado bien</span><span>${I.filter(r=>r.etiquetado!=='OK').length}</span></p><p><span>No ubicado bien</span><span>${I.filter(r=>r.ubicado!=='OK').length}</span></p><i>Por usuario</i>${lines(counts(errI,'usuario'))}</div>
  </div></div>`;
- $('#mes').onchange=e=>{MES=e.target.value||MES;gantt()};
 }
 load();
 </script></body></html>
